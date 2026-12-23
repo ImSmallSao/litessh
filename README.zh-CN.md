@@ -1,8 +1,10 @@
-# LiteSFTP
+# LiteSSH
 
 [English](README.md) · [部署配置](docs/deployment.md) · [安全说明](SECURITY.md) · [ISC 许可证](LICENSE)
 
-LiteSFTP 是一款自托管的网页版 SFTP 文件管理器。你可以在浏览器中管理远程文件、上传目录和编辑代码，无需数据库。当前测试版提供简体中文界面，不含 SSH 终端。
+LiteSSH 是自托管的网页 SSH 终端和 SFTP 文件管理器。一次登录即可在同一条 SSH 连接中切换交互式 Shell 和文件管理。当前界面为简体中文。
+
+![SSH terminal demo](docs/terminal.png)
 
 ![使用虚构主机和示例文件的界面截图](docs/preview.png)
 
@@ -11,8 +13,8 @@ LiteSFTP 是一款自托管的网页版 SFTP 文件管理器。你可以在浏�
 安装 Git 和 Docker Compose v2 后运行以下命令。
 
 ```sh
-git clone https://github.com/ImSmallSao/litesftp.git
-cd litesftp
+git clone https://github.com/ImSmallSao/litessh.git
+cd litessh
 docker compose up -d --build
 ```
 
@@ -21,6 +23,9 @@ docker compose up -d --build
 **请限制访问范围。** 服务端会接收 SSH 凭证，应用没有独立的网站登录系统。共享部署前请配置 HTTPS、站点认证和目标主机白名单。配置方法见[部署说明](docs/deployment.md)。
 
 ## 主要功能
+
+- 登录后默认进入终端。切换到 SFTP 文件页时终端保持运行。支持 UTF-8 输入、窗口尺寸同步和退出后重新打开 Shell。
+- 远程主机没有启用 SFTP 时仍可使用终端。仅允许 SFTP 的账号可切换到文件页。
 
 - 按文件名筛选，按名称、大小和修改时间排序。不同连接分别保存收藏夹。
 - 文件与文件夹队列上传。普通文件重名时支持跳过、自动改名和确认覆盖。

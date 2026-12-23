@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const crypto = require("node:crypto");
 const { once } = require("node:events");
 const app = require("../server");
-async function fixture() {
+async function fixture(files = true) {
   const root = fs.mkdtempSync("/tmp/sftp-test-");
   const password = crypto.randomUUID();
   const privateKey = crypto
@@ -21,21 +21,34 @@ async function fixture() {
     );
     c.on("ready", () =>
       c.on("session", (accept) =>
-        accept().on("subsystem", (accept) => {
-          const stream = accept();
-          const child = spawn("/usr/lib/openssh/sftp-server", [], {
-            cwd: root,
-          });
-          stream.pipe(child.stdin);
-          child.stdout.pipe(stream);
-          stream.on("close", () => child.kill());
-        }),
+        accept()
+          .on("pty", (allow) => allow())
+          .on("window-change", (a, b, info) => {
+            if (a) a();
+          })
+          .on("shell", (allow) => {
+            const ch = allow();
+            ch.write("demo@fixture $ ");
+            ch.on("data", (buf) =>
+              buf.includes(4) ? ch.close() : ch.write(buf),
+            );
+          })
+          .on("subsystem", (accept, reject) => {
+            if (!files) return reject();
+            const stream = accept();
+            const child = spawn("/usr/lib/openssh/sftp-server", [], {
+              cwd: root,
+            });
+            stream.pipe(child.stdin);
+            child.stdout.pipe(stream);
+            stream.on("close", () => child.kill());
+          }),
       ),
     );
   });
   ssh.listen(0, "127.0.0.1");
   await once(ssh, "listening");
-  const web = app.listen(0, "127.0.0.1");
+  const web = app.createServer().listen(0, "127.0.0.1");
   await once(web, "listening");
   return {
     root,

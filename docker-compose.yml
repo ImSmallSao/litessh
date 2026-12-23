@@ -1,11 +1,12 @@
 services:
-  litesftp:
+  litessh:
     build: .
     ports:
       - "127.0.0.1:${PORT:-8889}:8889"
     environment:
       UPLOAD_MB: "${UPLOAD_MB:-1024}"
       SFTP_HOSTS: "${SFTP_HOSTS:-}"
+      WEB_ORIGIN: "${WEB_ORIGIN:-}"
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

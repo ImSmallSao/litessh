@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LiteSFTP</title>
+    <title>LiteSSH</title>
+    <link rel="stylesheet" href="./public/app.css" />
     <link rel="stylesheet" href="./public/style.css" />
   </head>
   <body>
     <div class="modal-overlay" id="connect-modal">
       <div class="modal">
-        <h2>&#x1F4C1; LiteSFTP</h2>
+        <h2>&gt;_ LiteSSH</h2>
         <form id="connect-form">
           <div class="form-group">
             <label>主机地址</label>
@@ -44,10 +45,7 @@
           </div>
           <div class="form-group hidden" id="group-key">
             <label>私钥内容</label>
-            <textarea
-              id="pkey"
-              placeholder="粘贴 OpenSSH 私钥内容"
-            ></textarea>
+            <textarea id="pkey" placeholder="粘贴 OpenSSH 私钥内容"></textarea>
           </div>
           <div class="form-group hidden" id="group-phrase">
             <label>私钥密码短语 (可选)</label>
@@ -62,8 +60,9 @@
 
     <div id="app" class="hidden">
       <header>
-        <span class="logo">&#x1F4C1; LiteSFTP</span>
-        <span class="spacer"></span>
+        <span class="logo">&gt;_ LiteSSH</span>
+        <button id="shell-tab">终端</button
+        ><button id="file-tab">SFTP 文件</button><span class="spacer"></span>
         <span class="status" id="conn-status">未连接</span>
         <div id="toolbar-normal">
           <a href="./" target="_blank" rel="noopener">新连接 ↗</a
@@ -80,7 +79,6 @@
           <button id="btn-newfile">新建文件</button>
           <button id="btn-mkdir">&#x2295; 新建文件夹</button>
           <button id="btn-refresh">&#x21bb; 刷新</button>
-          <button id="btn-disconnect">断开</button>
         </div>
         <div id="toolbar-batch" class="hidden">
           <button class="primary" id="btn-batch-download">
@@ -91,7 +89,16 @@
           </button>
           <button id="btn-clear-selection">取消选择</button>
         </div>
+        <button id="btn-disconnect">断开</button>
       </header>
+      <section id="shell-panel">
+        <div id="terminal"></div>
+        <footer>
+          <span id="shell-status" role="status"></span
+          ><button id="retry-shell" hidden>重新打开终端</button
+          ><a href="./" target="_blank" rel="noopener">新连接 ↗</a>
+        </footer>
+      </section>
       <div class="main">
         <aside id="sidebar">
           <div class="sidebar-header">⭐ 收藏</div>

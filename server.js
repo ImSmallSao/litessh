@@ -119,11 +119,17 @@ api.get(
   },
 );
 api.use(auth);
-const ok = (res, data = {}) => res.json({ success: true, ...data });
+const terminal = require("./src/server/terminal");
+api.post("/terminal-ticket", terminal.grant);
 api.post("/disconnect", (req, res) => {
   close(req.sid);
   ok(res);
 });
+api.use((req, res, next) => {
+  if (!req.s) fail("该主机未提供 SFTP", 409);
+  next();
+});
+const ok = (res, data = {}) => res.json({ success: true, ...data });
 api.get("/list", async (req, res) => {
   const dir = path(req.query.path, true);
   ok(res, { entries: await list(req.s, dir), path: dir });
@@ -277,6 +283,10 @@ app.use((err, req, res, next) => {
     .status(err.status || 500)
     .json({ success: false, error: err.message || "操作失败" });
 });
+app.createServer = () =>
+  terminal.attach(require("node:http").createServer(app));
 if (require.main === module)
-  app.listen(Number(process.env.PORT || 8889), process.env.HOST || "127.0.0.1");
+  app
+    .createServer()
+    .listen(Number(process.env.PORT || 8889), process.env.HOST || "127.0.0.1");
 module.exports = app;

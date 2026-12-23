@@ -11,6 +11,7 @@ function close(id) {
   if (!session) return;
   sessions.delete(id);
   for (const [key, v] of tickets) if (v.id === id) tickets.delete(key);
+  session.terminal?.terminate();
   session.ssh.end();
 }
 setInterval(() => {
@@ -72,7 +73,9 @@ async function connect(req, res) {
         finish(new Error("连接断开"));
         close(id);
       });
-      ssh.once("ready", () => ssh.sftp(finish));
+      ssh.once("ready", () =>
+        ssh.sftp((err, s) => finish(null, err ? null : s)),
+      );
       ssh.connect({
         host: hostname,
         port: +port,
@@ -93,9 +96,11 @@ async function connect(req, res) {
         },
       });
     });
-    sftp.on("error", () => close(id));
-    sftp.once("close", () => close(id));
-    const home = await call(sftp, "realpath", ".").catch(() => "/");
+    sftp?.on("error", () => close(id));
+    sftp?.once("close", () => close(id));
+    const home = sftp
+      ? await call(sftp, "realpath", ".").catch(() => "/")
+      : null;
     if (res.destroyed) return ssh.end();
     sessions.set(id, {
       ssh,
@@ -104,7 +109,7 @@ async function connect(req, res) {
       busy: 0,
       last: Date.now(),
     });
-    res.json({ success: true, sessionId: id, home });
+    res.json({ success: true, sessionId: id, home, files: !!sftp });
   } catch (e) {
     ssh.end();
     if (actual && actual !== fingerprint)

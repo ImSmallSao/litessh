@@ -687,3 +687,52 @@ dialog pre,
   border-radius: 5px;
   padding: 5px;
 }
+#shell-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  background: #080f1e;
+  flex-direction: column;
+}
+.shell-active #shell-panel {
+  display: flex;
+}
+.shell-active .main,
+.shell-active #toolbar-normal,
+.shell-active #toolbar-batch {
+  display: none;
+}
+header button[aria-pressed="true"] {
+  background: #0369a1;
+  color: white;
+}
+#terminal {
+  min-height: 0;
+  flex: 1;
+  padding: 12px;
+  overflow: hidden;
+}
+#terminal .xterm {
+  height: 100%;
+}
+#terminal .xterm * {
+  box-sizing: content-box;
+}
+#shell-panel footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  background: #1e293b;
+  font-size: 13px;
+}
+#shell-panel footer a {
+  margin-left: auto;
+}
+#retry-shell {
+  background: #0369a1;
+  color: white;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+}

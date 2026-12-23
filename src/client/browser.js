@@ -1,3 +1,4 @@
+import { createTerminal } from "./terminal";
 import { editor } from "./editor";
 import { uploader } from "./upload";
 const $ = (id) => document.getElementById(id);
@@ -348,9 +349,11 @@ async function doConnect() {
     els.app.classList.remove("hidden");
 
     renderFavs();
-    document.title = user + "@" + host + " · SFTP";
+    document.title = user + "@" + host + " · LiteSSH";
     updateStatus(true);
-    await loadList(data.home || "/");
+    $("file-tab").disabled = data.files === false;
+    shell.start();
+    if (data.files !== false) await loadList(data.home || "/");
   } catch (e) {
     notify("请求出错: " + e.message);
   } finally {
@@ -359,6 +362,10 @@ async function doConnect() {
   }
 }
 
+const shell = createTerminal(
+  () => request("terminal-ticket", {}),
+  () => (last = Date.now()),
+);
 async function doDisconnect() {
   if (uploads.busy() && !confirm("断开将取消上传，继续吗？")) return;
   uploads.stop();
@@ -369,6 +376,7 @@ async function doDisconnect() {
   }
 }
 function reset() {
+  shell.stop();
   recent.length = historyRows.length = 0;
   $("recent").replaceChildren();
   $("records").close();
@@ -379,7 +387,7 @@ function reset() {
   state.treeChildren = {};
   $("filter").value = "";
   $("upload-toast").style.display = "none";
-  document.title = "LiteSFTP";
+  document.title = "LiteSSH";
   hideContextMenu();
   closePreview();
   hideNameModal();
@@ -1190,6 +1198,7 @@ document.querySelectorAll(".file-list th.sortable").forEach((th) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (els.app.classList.contains("shell-active")) return;
   if (editing && (e.ctrlKey || e.metaKey) && e.key === "s") {
     e.preventDefault();
     saveEditor();

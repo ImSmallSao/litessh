@@ -20,7 +20,7 @@ jobs:
       - run: python3 tests/ui.py
       - uses: actions/upload-artifact@v4
         with:
-          name: litesftp-web
+          name: litessh-web
           path: public/
   container:
     runs-on: ubuntu-latest

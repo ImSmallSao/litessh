@@ -12,3 +12,4 @@ __pycache__/
 public/app.js*
 public/THIRD_PARTY.txt
 dist/
+public/app.css*
