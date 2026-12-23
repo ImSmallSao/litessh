@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.bak
+*.log
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+__pycache__/
+public/app.js*
+public/THIRD_PARTY.txt
+dist/

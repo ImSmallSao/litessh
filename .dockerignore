@@ -1,0 +1,11 @@
+*
+!server.js
+!package*.json
+!src/
+!src/**
+!scripts/
+!scripts/**
+!public/
+!public/*.html
+!public/*.css
+!LICENSE

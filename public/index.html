@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LiteSFTP</title>
+    <link rel="stylesheet" href="./public/style.css" />
+  </head>
+  <body>
+    <div class="modal-overlay" id="connect-modal">
+      <div class="modal">
+        <h2>&#x1F4C1; LiteSFTP</h2>
+        <form id="connect-form">
+          <div class="form-group">
+            <label>主机地址</label>
+            <input
+              type="text"
+              id="host"
+              placeholder="example.com 或 192.0.2.1"
+              required
+            />
+          </div>
+          <div class="form-group">
+            <label>端口</label>
+            <input type="number" id="port" value="22" min="1" max="65535" />
+          </div>
+          <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="user" placeholder="username" required />
+          </div>
+          <div class="form-group">
+            <label>认证方式</label>
+            <div class="radio-group">
+              <label
+                ><input type="radio" name="auth" value="password" checked />
+                密码</label
+              >
+              <label><input type="radio" name="auth" value="key" /> 私钥</label>
+            </div>
+          </div>
+          <div class="form-group" id="group-pass">
+            <label>密码</label>
+            <input type="password" id="pass" placeholder="输入密码" />
+          </div>
+          <div class="form-group hidden" id="group-key">
+            <label>私钥内容</label>
+            <textarea
+              id="pkey"
+              placeholder="粘贴 OpenSSH 私钥内容"
+            ></textarea>
+          </div>
+          <div class="form-group hidden" id="group-phrase">
+            <label>私钥密码短语 (可选)</label>
+            <input type="password" id="phrase" placeholder="如有请填写" />
+          </div>
+          <button type="submit" class="btn-primary" id="btn-connect">
+            连接
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div id="app" class="hidden">
+      <header>
+        <span class="logo">&#x1F4C1; LiteSFTP</span>
+        <span class="spacer"></span>
+        <span class="status" id="conn-status">未连接</span>
+        <div id="toolbar-normal">
+          <a href="./" target="_blank" rel="noopener">新连接 ↗</a
+          ><button id="send-folder">上传目录</button>
+          <select
+            id="collision"
+            aria-label="单文件上传重名处理"
+            title="仅适用于当前目录的文件上传"
+          >
+            <option value="skip">同名跳过</option>
+            <option value="rename">同名自动改名</option>
+            <option value="replace">同名确认覆盖</option></select
+          ><button class="primary" id="btn-upload">&#x2191; 上传</button>
+          <button id="btn-newfile">新建文件</button>
+          <button id="btn-mkdir">&#x2295; 新建文件夹</button>
+          <button id="btn-refresh">&#x21bb; 刷新</button>
+          <button id="btn-disconnect">断开</button>
+        </div>
+        <div id="toolbar-batch" class="hidden">
+          <button class="primary" id="btn-batch-download">
+            &#x2193; 下载选中
+          </button>
+          <button class="danger" id="btn-batch-delete">
+            &#x1F5D1; 删除选中
+          </button>
+          <button id="btn-clear-selection">取消选择</button>
+        </div>
+      </header>
+      <div class="main">
+        <aside id="sidebar">
+          <div class="sidebar-header">⭐ 收藏</div>
+          <div
+            id="fav-list"
+            style="padding: 4px 0; border-bottom: 1px solid #334155"
+          >
+            <div style="color: #64748b; font-size: 11px; padding: 6px 12px">
+              暂无收藏
+            </div>
+          </div>
+          <div class="sidebar-header">目录</div>
+          <div id="file-tree"></div>
+          <div class="sidebar-header">最近访问</div>
+          <div id="recent"></div>
+        </aside>
+        <div class="content">
+          <div id="breadcrumb"></div>
+          <div
+            style="
+              padding: 4px 12px;
+              display: flex;
+              gap: 8px;
+              align-items: center;
+              border-bottom: 1px solid #334155;
+              background: #0f172a;
+            "
+          >
+            <input
+              type="search"
+              id="filter"
+              placeholder="筛选文件名"
+              aria-label="筛选文件名"
+            /><label
+              ><input type="checkbox" id="dots" checked /> 显示隐藏文件</label
+            ><button id="paste" hidden>粘贴</button><button id="prev">‹</button
+            ><span id="page"></span><button id="next">›</button
+            ><button
+              id="btn-fav-path"
+              style="
+                background: transparent;
+                border: none;
+                color: #94a3b8;
+                cursor: pointer;
+                font-size: 12px;
+                padding: 2px 6px;
+                border-radius: 4px;
+              "
+            >
+              ⭐ 收藏当前路径
+            </button>
+          </div>
+          <div id="drop-zone">
+            <table class="file-list" id="file-table">
+              <thead>
+                <tr>
+                  <th class="col-check">
+                    <input type="checkbox" id="select-all" title="选择当前页" />
+                  </th>
+                  <th class="sortable" data-sort="name">
+                    名称 <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-perm">权限</th>
+                  <th class="col-size sortable" data-sort="size">
+                    大小 <span class="sort-indicator"></span>
+                  </th>
+                  <th class="col-time sortable" data-sort="time">
+                    修改时间 <span class="sort-indicator"></span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="file-body"></tbody>
+            </table>
+            <div class="empty-state hidden" id="empty-state">
+              <div class="icon">&#x1F4C1;</div>
+              <div>空文件夹</div>
+            </div>
+          </div>
+          <div id="status-bar">
+            <button id="history">传输记录</button
+            ><span id="status-text">共 0 个项目</span>
+            <span class="sep">|</span>
+            <span id="status-selected" class="highlight">已选 0 个</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="file-input" multiple style="display: none" />
+
+    <div id="context-menu">
+      <div class="menu-item" data-action="newfile">新建文件</div>
+      <div class="menu-item" data-action="newfolder">&#x1F4C1; 新建文件夹</div>
+      <div class="menu-sep" id="menu-sep-new"></div>
+      <div class="menu-item" data-action="edit">&#x270F; 编辑</div>
+      <div class="menu-item" data-action="preview">&#x1F441; 预览</div>
+      <div class="menu-item" data-action="download">&#x2193; 下载</div>
+      <div class="menu-item" data-action="rename">&#x270F; 重命名</div>
+      <div class="menu-item" data-action="copy">复制</div>
+      <div class="menu-item" data-action="cut">剪切</div>
+      <div class="menu-item" data-action="chmod">修改权限</div>
+      <div class="menu-item" data-action="move">&#x2192; 移动到</div>
+      <div class="menu-sep"></div>
+      <div class="menu-item danger" data-action="delete">&#x1F5D1; 删除</div>
+    </div>
+
+    <div id="upload-toast">
+      <pre></pre>
+      <button id="pause">暂停队列</button><button id="cancel">取消</button
+      ><button id="retry">重试失败项</button><button id="dismiss">关闭</button>
+      <div class="toast-title">上传中...</div>
+      <div class="toast-bar">
+        <div class="toast-bar-inner" id="toast-bar-inner"></div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="preview-modal">
+      <div
+        class="modal"
+        style="
+          width: 80vw;
+          max-width: 1000px;
+          height: 80vh;
+          display: flex;
+          flex-direction: column;
+        "
+      >
+        <h2>
+          &#x1F441; 预览
+          <span
+            id="preview-filename"
+            style="font-size: 14px; color: #94a3b8"
+          ></span>
+        </h2>
+        <div
+          id="preview-content"
+          style="
+            flex: 1;
+            overflow: auto;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 10px;
+          "
+        ></div>
+        <div class="editor-actions">
+          <button class="btn-primary" id="btn-preview-close">关闭</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="editor-modal">
+      <div class="modal">
+        <h2>
+          &#x270F; 编辑文件
+          <span
+            id="editor-filename"
+            style="font-size: 14px; color: #94a3b8"
+          ></span>
+        </h2>
+        <div id="editor-content"></div>
+        <div class="editor-actions">
+          <button class="btn-primary" id="btn-editor-save">保存</button>
+          <button class="btn-primary btn-secondary" id="btn-editor-close">
+            取消
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay hidden" id="name-modal">
+      <div class="modal" style="width: 360px">
+        <h2 id="name-modal-title">新建</h2>
+        <div class="form-group">
+          <input
+            type="text"
+            id="name-input"
+            placeholder="输入名称"
+            style="text-align: center"
+          />
+        </div>
+        <div style="display: flex; gap: 8px">
+          <button
+            type="button"
+            class="btn-primary"
+            id="btn-name-confirm"
+            style="flex: 1"
+          >
+            确认
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            id="btn-name-cancel"
+            style="flex: 1; background: #334155"
+          >
+            取消
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div role="status" id="notice" hidden></div>
+    <dialog id="records">
+      <h3>本次连接的传输记录</h3>
+      <pre></pre>
+      <form method="dialog"><button>关闭</button></form>
+    </dialog>
+    <dialog id="confirm">
+      <h3>确认删除</h3>
+      <pre></pre>
+      <form method="dialog">
+        <button value="cancel" autofocus>取消</button>
+        <button value="delete">确认删除</button>
+      </form>
+    </dialog>
+    <input type="file" webkitdirectory multiple hidden id="folder" />
+    <script src="./public/app.js"></script>
+  </body>
+</html>

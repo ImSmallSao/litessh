@@ -1,0 +1,33 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: sudo apt-get update && sudo apt-get install -y openssh-sftp-server unzip
+      - run: npm ci --include=dev
+      - run: npm run build
+      - run: npm test
+      - run: pip install playwright && python3 -m playwright install --with-deps chromium
+      - run: python3 tests/ui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: litesftp-web
+          path: public/
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: curl -fsS http://127.0.0.1:8889/healthz && curl -fsS http://127.0.0.1:8889/public/app.js -o /dev/null
+      - if: always()
+        run: docker compose down
